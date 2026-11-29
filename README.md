@@ -142,3 +142,9 @@ The lab handout PDFs and the datasheet photos that `labdata_all.py` cites are al
 - The D3 and HX-v2 numbers are not measured. The rig data cover a 4 mm annulus only, not the 1 mm gap of D3.
 - The lab thermocouple readings have large relative uncertainty at low temperature differences (over 50% in Q at 30 C inlet).
 - The Python model and the Excel workbook agree closely for the rig, and within a few percent for the design cases (see the validation report).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
+The licence covers the code (Python, MATLAB scripts). The report, CAD files and print files are university coursework (UTS 41057) and are not licensed for reuse.
