@@ -1,0 +1,100 @@
+{
+ "cutaway_full": {
+  "faces": 3388722,
+  "watertight": true,
+  "winding": true,
+  "bbox_mm": [
+   [
+    -47.0,
+    -0.2,
+    -0.0
+   ],
+   [
+    62.0,
+    47.0,
+    232.5
+   ]
+  ],
+  "volume_cm3": 237.89
+ },
+ "cutaway": {
+  "faces": 1500000,
+  "watertight": true,
+  "winding": true,
+  "bbox_mm": [
+   [
+    -47.0,
+    -0.2,
+    -0.0
+   ],
+   [
+    62.1,
+    47.0,
+    232.5
+   ]
+  ],
+  "volume_cm3": 237.98,
+  "3mf_MB": 29.1,
+  "volume_change_pct": 0.04
+ },
+ "cutaway_light": {
+  "faces": 400000,
+  "watertight": true,
+  "winding": true,
+  "bbox_mm": [
+   [
+    -47.0,
+    -0.2,
+    -0.1
+   ],
+   [
+    62.1,
+    47.0,
+    232.5
+   ]
+  ],
+  "volume_cm3": 247.48
+ },
+ "demonstrator_hot_side_red": {
+  "faces": 490000,
+  "watertight": true,
+  "winding": true,
+  "bbox_mm": [
+   [
+    -0.1,
+    -0.1,
+    -0.1
+   ],
+   [
+    44.1,
+    44.1,
+    33.1
+   ]
+  ],
+  "volume_cm3": 12.16,
+  "note": "STL decimated from the 547,718-face body in the 3MF to stay under the transfer size limit"
+ },
+ "demonstrator_cold_side_blue": {
+  "faces": 513500,
+  "watertight": true,
+  "winding": true,
+  "bbox_mm": [
+   [
+    -0.3,
+    -0.3,
+    -0.2
+   ],
+   [
+    44.4,
+    44.4,
+    33.2
+   ]
+  ],
+  "volume_cm3": 12.22
+ },
+ "demonstrator_3mf_entries": [
+  "3D/3dmodel.model",
+  "_rels/.rels",
+  "[Content_Types].xml"
+ ]
+}

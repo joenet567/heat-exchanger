@@ -1,0 +1,8 @@
+# Python / temp
+__pycache__/
+*.pyc
+*.tmp
+
+# Meshes over GitHub's 100 MB limit — regenerate locally
+/Gyroid_structure.stl
+/HX-v2 branch/05_cad_print/HXv2_exact_slice.stl

@@ -1,0 +1,82 @@
+{
+ "frame": "Fusion model frame: z = 0 at bottom of hot-outlet spigot, mm",
+ "h_mm": 0.3,
+ "pieces": [
+  {
+   "file": "HXv2_lattice_part1_of_8.stl",
+   "z_mm": [
+    36.9,
+    76.8
+   ],
+   "raw_faces": 6431066,
+   "faces": 150000
+  },
+  {
+   "file": "HXv2_lattice_part2_of_8.stl",
+   "z_mm": [
+    76.8,
+    116.7
+   ],
+   "raw_faces": 6521124,
+   "faces": 150000
+  },
+  {
+   "file": "HXv2_lattice_part3_of_8.stl",
+   "z_mm": [
+    116.7,
+    156.3
+   ],
+   "raw_faces": 6473384,
+   "faces": 150000
+  },
+  {
+   "file": "HXv2_lattice_part4_of_8.stl",
+   "z_mm": [
+    156.3,
+    196.2
+   ],
+   "raw_faces": 6521059,
+   "faces": 149999
+  },
+  {
+   "file": "HXv2_lattice_part5_of_8.stl",
+   "z_mm": [
+    196.2,
+    236.1
+   ],
+   "raw_faces": 6520314,
+   "faces": 150000
+  },
+  {
+   "file": "HXv2_lattice_part6_of_8.stl",
+   "z_mm": [
+    236.1,
+    275.7
+   ],
+   "raw_faces": 6473886,
+   "faces": 150000
+  },
+  {
+   "file": "HXv2_lattice_part7_of_8.stl",
+   "z_mm": [
+    275.7,
+    315.6
+   ],
+   "raw_faces": 6520316,
+   "faces": 150000
+  },
+  {
+   "file": "HXv2_lattice_part8_of_8.stl",
+   "z_mm": [
+    315.6,
+    355.5
+   ],
+   "raw_faces": 6452885,
+   "faces": 149999
+  }
+ ],
+ "z_lattice_mm": [
+  37.5,
+  355.00000000000006
+ ]
+}

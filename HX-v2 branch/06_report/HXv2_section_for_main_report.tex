@@ -1,0 +1,23 @@
+% ---- OPTIONAL drop-in for HX_Report.tex (HX-v2 design branch). ~200 words.
+% (a) fills the coil placeholder in "Enhanced design: helically coiled tube-in-tube":
+Rated with the Schmidt/Gnielinski coil correlations and Mishra--Gupta friction, with the annulus bracketed between its straight-pipe value and the full coil enhancement, the coil recovers \SIrange{5.68}{6.19}{\kilo\watt} (+3.5 to +12.7\% over D3) for about 60\% more cold-side pressure drop.
+
+% (b) new subsection, after the coil subsection:
+\subsection{Beyond the double pipe: printed gyroid cartridge (HX-v2)}
+
+A double pipe has one passage per stream, so higher $h$ needs higher velocity and pressure drop. A gyroid lattice interleaves both streams through about 7400 cells of \SI{2}{\milli\metre} passages at low velocity. Its friction and heat transfer were computed with periodic unit-cell CFD (OpenFOAM, validated to within 0.3\% of exact laminar solutions) and fed to the same 1-D model. A \SI{75}{\milli\metre} $\times$ \SI{280}{\milli\metre} 316L cartridge (\SI{5.5}{\milli\metre} cells) recovers \SI{7.72}{\kilo\watt} ($\varepsilon = 0.924$, wastewater out at \SI{31.8}{\celsius}) with \SI{0.43}{\kilo\pascal} / \SI{0.79}{\kilo\pascal} pressure drop and \SI{0.068}{\watt} of pumping, against D3's \SI{5.49}{\kilo\watt}, \SI{75.70}{\kilo\pascal} and \SI{4.1}{\watt}, in half the coil's envelope (Table~\ref{tab:hxv2}). Sized for the D3 duty, its core is only \SI{80}{\milli\metre} long. A chevron plate exchanger of the same size comes close ($\varepsilon = 0.901$), so the main gains are compactness and pumping power; the lattice must be protected by a strainer and cleaned in place.
+
+\begin{table}[h]
+\centering
+\caption{HX-v2 against D3 (counter flow, design duty, clean).}
+\label{tab:hxv2}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & D3 hairpin & D3 coil & HX-v2 \\
+\midrule
+Envelope (\si{\litre}) & 6.32 & 5.14 & 2.52 \\
+$Q$ (\si{\kilo\watt}); $\varepsilon$ & 5.49; 0.657 & 5.68--6.19; 0.680--0.740 & 7.72; 0.924 \\
+$\Delta p_c$ (\si{\kilo\pascal}); pumping (\si{\watt}) & 75.70; 4.1 & 119.68--122.76; 6.4--6.6 & 0.79; 0.068 \\
+\bottomrule
+\end{tabular}
+\end{table}

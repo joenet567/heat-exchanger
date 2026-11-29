@@ -1,0 +1,285 @@
+% 41057 Thermofluids A - Mini-Project Report (Group 8) - DRAFT
+% Compile with pdflatex. Needs hx_sim.png (numerical-model figure) in the same folder.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\IfFileExists{lmodern.sty}{\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{microtype}}{}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\sisetup{per-mode=symbol, range-phrase={\textendash}, range-units=single}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+% Placeholder marker: shows in red so nothing unfinished slips through.
+\newcommand{\ph}[1]{\textcolor{red!70!black}{\textbf{[#1]}}}
+\newcommand{\Uexp}{U_{\mathrm{exp}}}
+\newcommand{\dT}{\Delta T}
+
+\title{Design Optimisation of a Water-to-Water Heat Exchanger\\for Wastewater Heat Recovery}
+\author{41057 Thermofluids A --- Mini-Project Report, Spring 2026, Group 8}
+\date{\ph{Submission date}}
+
+\begin{document}
+\maketitle
+
+% ---------------------------------------------------------------
+\begin{abstract}
+\noindent A water-to-water heat exchanger was designed to recover heat from \SI{60}{\celsius} industrial wastewater. Tests on a TecQuipment TD360 concentric-tube rig (16 conditions, parallel and counter flow) gave overall coefficients of \SIrange{1140}{1970}{\watt\per\metre\squared\per\kelvin}, repeatable to a median of 4\%. A correlation-based analytical model under-predicted these by 43\% on every sheet; the shortfall traced to the cold-water annulus, whose heat transfer was $2.4 \pm 0.2$ times the textbook value. The design cools \SI{4}{\litre\per\minute} of wastewater from 60 to \SI{40}{\celsius} with \SI{3}{\litre\per\minute} of \SI{20}{\celsius} water (\SI{5.5}{\kilo\watt}) in counter flow. Narrowing the annulus gap to \SI{1}{\milli\metre} shortens the required tube from \SI{11.6}{\metre} to \SI{4.43}{\metre}. A grid-independent 1-D numerical model reproduced the required length to 0.5\% and, with the measured annulus factor, the rig outlets to within \SI{0.5}{\kelvin}. A helically coiled design is proposed, and a cut-away model was 3D printed.
+\end{abstract}
+
+% ---------------------------------------------------------------
+\section{Background and Introduction}
+
+Heat exchangers recover energy that would otherwise leave a process as waste heat. Here, hot wastewater is cooled before discharge to the sewer, and the clean water it heats is reused in the next process stage. A double-pipe exchanger was chosen: it is simple, suits flows of a few litres per minute, and with the wastewater in the tube the narrow annulus carries only clean water and stays free of fouling.
+
+Performance is set by the overall coefficient $U$, the series sum of tube-side convection, wall conduction and annulus-side convection \cite{cengel}:
+\begin{equation}
+\frac{1}{UA} = \frac{1}{h_i A_i} + \frac{\ln(D_o/D_i)}{2\pi k L} + \frac{1}{h_o A_o}.
+\label{eq:resistance}
+\end{equation}
+The required area follows from the log-mean temperature difference (LMTD), and the outlet temperatures of a given exchanger from the effectiveness--NTU method:
+\begin{equation}
+Q = UA\,\dT_{\mathrm{lm}}, \qquad
+\varepsilon = \frac{Q}{C_{\min}(T_{h,\mathrm{in}} - T_{c,\mathrm{in}})}, \qquad
+\varepsilon_{\mathrm{counter}} = \frac{1 - e^{-\mathrm{NTU}(1-c)}}{1 - c\,e^{-\mathrm{NTU}(1-c)}},
+\label{eq:entu}
+\end{equation}
+with $\mathrm{NTU} = UA/C_{\min}$, $c = C_{\min}/C_{\max}$ and $C = \dot m c_p$. Because $U$ is limited by the smaller of $h_i$ and $h_o$, the design must first identify the bottleneck side.
+
+The objectives were to measure a concentric-tube exchanger in both flow arrangements, build and validate an analytical model, size and model a design for the wastewater duty, check it with a numerical model, and propose and 3D print an enhanced design.
+
+% ---------------------------------------------------------------
+\section{Experimental Methods}
+
+The TD360a exchanger \cite{td360a} has hot water in a stainless inner tube (\SI{10}{\milli\metre} ID, \SI{12}{\milli\metre} OD) and mains water in a \SI{4}{\milli\metre} annulus (\SI{20}{\milli\metre} shell ID), with \SI{0.02}{\metre\squared} mean area over two \SI{0.29}{\metre} sections. Thermocouples read the inlet, outlet and mid-point of each stream, and turbine meters read both flows (Table~\ref{tab:tests}). Readings were taken at steady state, with actual flows and lab air temperature (\SIrange{21.5}{23.1}{\celsius}) recorded.
+
+\begin{table}[h]
+\centering
+\caption{Test matrix, run in parallel and counter flow (16 tests).}
+\label{tab:tests}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Experiment & Varied & Held constant (set values) \\
+\midrule
+1 & Heater 30, 40, 50, \SI{60}{\celsius} & Hot \SI{4}{\litre\per\minute}, cold \SI{3}{\litre\per\minute} \\
+2 & Cold flow 4, 3, 2, \SI{1}{\litre\per\minute} & Heater \SI{60}{\celsius}, hot \SI{4}{\litre\per\minute} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Datasheets.} The tests were recorded on three tutor-signed datasheets (Appendix~A). \textbf{S1a} and \textbf{S1b} are two group members' handwritten copies of the same session-1 readings. They differ in only two entries (the P8 cold mid-point, 35.9 vs \SI{25.9}{\celsius}, and the C7 hot flow, 3.70 vs \SI{3.76}{\litre\per\minute}), so comparing them bounds transcription error. \textbf{S2} is a separate session on the same rig (14 Sep 2026), recorded by a third member, so S1 vs S2 measures run-to-run repeatability. All 48 records ($3 \times 16$) were used to test the model. Figures show S1b and S2 only, because S1a duplicates S1b: its P8 slip is in a mid-point reading that does not enter $Q$ or $U$, and its C7 flow changes $U$ by 0.7\%.
+
+\paragraph{Data reduction.} $Q_h = \dot m_h c_{p,h}(T_{h,\mathrm{in}} - T_{h,\mathrm{out}})$ and $Q_c = \dot m_c c_{p,c}(T_{c,\mathrm{out}} - T_{c,\mathrm{in}})$, with IAPWS-95 properties \cite{iapws} at the bulk mean temperature. Then $\Uexp = Q_{\mathrm{avg}}/(A\,\dT_{\mathrm{lm}})$ for the actual arrangement.
+
+\paragraph{Thermocouple positions.} The datasheet labels positions 1/2/3 as inlet/mid-point/outlet, but in 47 of 48 records position~2 lies outside the range between positions 1 and 3, which is impossible for a mid-point, while position~3 sits within \SI{0.4}{\kelvin} of the average of 1 and 2 (\SI{0.9}{\kelvin} at \SI{1}{\litre\per\minute}). Position~2 was therefore taken as the outlet, which the subject coordinator later confirmed (T1 = inlet, T2 = outlet, T3 = mid-point, for both streams).
+
+\paragraph{Uncertainty.} With \SI{\pm0.5}{\kelvin} per thermocouple and \SI{\pm2}{\percent} on flow,
+the relative uncertainty $u(Q)/Q = \sqrt{(u_{\dot V}/\dot V)^2 + 2(u_T/\dT)^2}$ is 15--25\% at 50--\SI{60}{\celsius} and over 50\% at \SI{30}{\celsius}, where $\dT < \SI{1.5}{\kelvin}$.
+
+% ---------------------------------------------------------------
+\section{Experimental Results and Analytical Model}
+
+\paragraph{Analytical model.} The rig is rated with Eq.~\eqref{eq:entu} at each test's measured inlet temperatures and flows, with properties at the bulk mean temperature (two passes). The tube side ($Re_h = \numrange{9900}{16800}$) uses Gnielinski's correlation \cite{gnielinski76},
+\begin{equation}
+Nu = \frac{(f/8)(Re - 1000)Pr}{1 + 12.7\sqrt{f/8}\,(Pr^{2/3} - 1)}, \qquad f = (0.790\ln Re - 1.64)^{-2}.
+\end{equation}
+The annulus ($Re_c = \numrange{660}{2660}$, $D_h = D_{\mathrm{shell}} - D_{\mathrm{tube}}$) uses the VDI correlation for simultaneously developing laminar flow with the inner wall heated \cite{vdi},
+\begin{equation}
+Nu = \left(Nu_1^3 + Nu_2^3 + Nu_3^3\right)^{1/3}, \quad
+\begin{aligned}
+Nu_1 &= 3.66 + 1.2\,(D_i/D_o)^{-0.8},\\
+Nu_2 &= 1.615\left[1 + 0.14\,(D_i/D_o)^{-1/2}\right]\left(Re\,Pr\,D_h/L\right)^{1/3},\\
+Nu_3 &= \left(\tfrac{2}{1+22Pr}\right)^{1/6}\left(Re\,Pr\,D_h/L\right)^{1/2},
+\end{aligned}
+\end{equation}
+with Gnielinski's blend \cite{gnielinski13} in the transitional range. The same equations reproduce five course worked examples to within 0.4\% (Appendix~B).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{labdata_all.png}
+\caption{Overall coefficient $U$ on the \SI{0.02}{\metre\squared} datasheet area for all 16 tests (P = parallel, C = counter flow). Measured $U$ was about $1.76\times$ the analytical model in every test of both sessions. Blue circles: session~1 (sheet S1b); orange triangles: session~2 (sheet S2); grey bars: analytical model at the S1b inlet conditions (S2 inlets change it by under 3\%). S1a, the second copy of session~1, is not plotted because it coincides with S1b to within 0.7\%.}
+\label{fig:u}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Analytical model tested against each signed datasheet (model $-$ measured).}
+\label{tab:fit}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Sheet & Tests & RMS $\dT_{h,\mathrm{out}}$ (\si{\kelvin}) & RMS $\dT_{c,\mathrm{out}}$ (\si{\kelvin}) & $Q$ diff & $U$ diff & $h_{o,\mathrm{exp}}/h_{o,\mathrm{model}}$ \\
+\midrule
+S1a & 16 & 1.34 & 2.65 & $-39\%$ & $-43\%$ & 2.35 \\
+S1b & 16 & 1.34 & 2.65 & $-39\%$ & $-43\%$ & 2.35 \\
+S2  & 16 & 1.34 & 2.74 & $-40\%$ & $-44\%$ & 2.44 \\
+\midrule
+All & 48 & 1.34 & 2.68 & $-39\%$ & $-43\%$ & 2.38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Model vs experiment.} The rig transferred \SIrange{0.3}{1.4}{\kilo\watt}, and in every test on all three sheets the measured $U$ was well above the prediction (Figure~\ref{fig:u}, Table~\ref{tab:fit}). The two sessions agree closely: the median spread in $\Uexp$ across sheets is 3.7\% (maximum 11\%, in a low-$\dT$ test), so the 43\% shortfall is ten times the run-to-run scatter and is a systematic model error.
+
+\paragraph{Where the difference comes from.} The annulus carries about 70\% of the modelled resistance. Subtracting the model's tube-side and wall resistances from $1/(UA)_{\mathrm{exp}}$ gives an annulus coefficient $2.38 \pm 0.21$ times the correlation value, nearly constant across $Re_c = \numrange{660}{2660}$. That points to a geometric effect rather than early transition: jets from the radial side ports, re-mixing at the joint between sections, entry effects over a \SI{0.29}{\metre} section, or a larger true heat transfer area.
+
+\paragraph{Energy balance and flow arrangement.} $Q_c$ exceeded $Q_h$ by 10--13\% at 40--\SI{60}{\celsius} in both sessions and by about 30\% at \SI{30}{\celsius}. Heat gain from the lab air is under \SI{1}{\watt}, so this is measurement bias. At the rig's NTU of about 0.1, parallel and counter flow agreed within $\pm8\%$ (tests 1--7) with no consistent winner, as the model predicts. Flow arrangement only matters at high effectiveness, as in the design below.
+
+% ---------------------------------------------------------------
+\section{Heat Exchanger Design and SolidWorks Model}
+\label{sec:design}
+
+\paragraph{Design basis.} The flows and inlet temperatures match the rig: \SI{4}{\litre\per\minute} of wastewater cooled from 60 to \SI{40}{\celsius} by \SI{3}{\litre\per\minute} of \SI{20}{\celsius} water, giving $Q = \SI{5.5}{\kilo\watt}$, a cold outlet of \SI{46.5}{\celsius} and $\varepsilon = 0.66$.
+
+\paragraph{Flow arrangement.} Counter flow is required. In parallel flow both streams approach the mixed temperature $(C_h T_{h,\mathrm{in}} + C_c T_{c,\mathrm{in}})/(C_h + C_c) = \SI{42.8}{\celsius}$, so a \SI{40}{\celsius} hot outlet is impossible.
+
+\paragraph{Sizing.} The required length is $L = Q/(UA'\,\dT_{\mathrm{lm}})$, with $\dT_{\mathrm{lm}} = \SI{16.5}{\kelvin}$ and $UA'$ the conductance per metre from Eq.~\eqref{eq:resistance} (Table~\ref{tab:design}). Flow re-develops after each U-bend, so the annulus correlation uses one leg (\SI{0.829}{\metre}) as the development length; a \SI{1}{\metre} development length would add 0.7\% to $L$.
+
+\begin{table}[h]
+\centering
+\caption{Design cases (counter flow; hot \SI{4}{\litre\per\minute} at \SI{60}{\celsius}, cold \SI{3}{\litre\per\minute} at \SI{20}{\celsius}).}
+\label{tab:design}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Case & Gap (\si{\milli\metre}) & $T_{h,\mathrm{out}}$ (\si{\celsius}) & $U_o$ (\si{\watt\per\metre\squared\per\kelvin}) & $L$ (\si{\metre}) & $\Delta p_c$ (\si{\kilo\pascal}) \\
+\midrule
+D1 & 4 & 50 & 855 & 4.0 & 0.8 \\
+D2 & 4 & 40 & 759 & 11.6 & 2.2 \\
+\textbf{D3 (selected)} & \textbf{1} & \textbf{40} & \textbf{1995} & \textbf{4.43} & \textbf{74} \\
+D4 = D2 + fouling & 4 & 40 & 527 & 16.8 & 3.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Narrowing the gap from 4 to \SI{1}{\milli\metre} raises the annulus velocity from 0.25 to \SI{1.22}{\metre\per\second} and $h_o$ from about 970 to \SI{4570}{\watt\per\metre\squared\per\kelvin}, cutting the length by 62\% for a \SI{74}{\kilo\pascal} cold-side pressure drop (about \SI{4}{\watt} of pumping). The lab factor ($\times2.4$ on $h_o$) would shorten D3 to about \SI{3.3}{\metre}, but it was measured on a \SI{4}{\milli\metre} laminar gap, so the uncorrected \SI{4.43}{\metre} is kept as the conservative length.
+
+\paragraph{Layout and CAD.} The tube is folded into five \SI{829}{\milli\metre} legs joined by U-bends ($R = \SI{25}{\milli\metre}$), \SI{4.46}{\metre} in total including the bends, a 0.7\% margin over the required length. End headers (\SI{24}{\milli\metre} bore) with \SI{8}{\milli\metre} side ports feed the \SI{1}{\milli\metre} gap, and spacer ribs keep the tube concentric.
+
+\ph{SolidWorks model: figure of the assembled hairpin and a section view of the end header, with one sentence on how it was modelled.}
+
+% ---------------------------------------------------------------
+\section{Numerical Model}
+\label{sec:num}
+
+A 1-D finite-difference conjugate model was written in Python to check the lumped analytical results and resolve the temperature profiles. The exchanger is divided into $N$ cells along $x$, and the steady energy balance for each stream is
+\begin{equation}
+\frac{dT_h}{dx} = -\frac{UA'(x)\,(T_h - T_c)}{\dot m_h c_{p,h}(T_h)}, \qquad
+\frac{dT_c}{dx} = \mp\frac{UA'(x)\,(T_h - T_c)}{\dot m_c c_{p,c}(T_c)},
+\end{equation}
+with the upper sign for counter flow. $UA'(x)$ is recomputed in every cell from Eq.~\eqref{eq:resistance} using local water properties and the Section~3 correlations, with flow re-developing in each section (\SI{0.829}{\metre} legs for D3, \SI{0.29}{\metre} for the rig). The equations are integrated with fourth-order Runge--Kutta. Counter flow is solved by bisection on the cold outlet temperature until the cold inlet boundary condition is met. Heat rates use the exact enthalpy change, and every run closes the energy balance ($Q_h = Q_c$) to within 0.5\%. Pressure drops are frictional (Petukhov $f$ for the tube; the exact laminar $f\,Re$ for the annulus \cite{shah}).
+
+\paragraph{Grid independence.} Refining from 10 to 400 cells changed the D3 outlet temperatures by less than \SI{0.001}{\kelvin} and $Q$ by under 0.01\% (Table~\ref{tab:mesh}), so 200 cells were used.
+
+\begin{table}[h]
+\centering
+\caption{Grid independence, design D3 (counter flow).}
+\label{tab:mesh}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+Cells & $T_{h,\mathrm{out}}$ (\si{\celsius}) & $T_{c,\mathrm{out}}$ (\si{\celsius}) & $Q$ (\si{\watt}) & $\Delta p_c$ (\si{\kilo\pascal}) \\
+\midrule
+10  & 39.978 & 46.302 & 5488 & 74.22 \\
+50  & 39.978 & 46.302 & 5488 & 74.23 \\
+200 & 39.978 & 46.302 & 5488 & 74.23 \\
+400 & 39.978 & 46.302 & 5488 & 74.23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Calculation vs simulation vs experiment}
+
+\begin{table}[h]
+\centering
+\caption{Analytical, numerical and experimental results. Rig cases use each test's measured inlets; ``$\times2.4$'' applies the measured annulus factor.}
+\label{tab:compare}
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Case & Quantity & Analytical & Numerical & Num.\ $\times2.4$ & Experiment \\
+\midrule
+D3, counter & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & 40.00 / 46.50 & 39.98 / 46.30 & --- & --- \\
+            & $Q$ (\si{\watt}); $U_o$ (\si{\watt\per\metre\squared\per\kelvin}) & 5508; 1995 & 5488; 1961 & --- & --- \\
+            & $\Delta p_h$ / $\Delta p_c$ (\si{\kilo\pascal}) & 5.0 / 74.3$^{*}$ & 4.4 / 74.2 & --- & --- \\
+            & $L$ for $T_{h,\mathrm{out}} = \SI{40}{\celsius}$ (\si{\metre}) & 4.43 & 4.45 & --- & --- \\
+D3, parallel & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & infeasible & 43.72 / 41.39 & --- & --- \\
+\midrule
+Rig C4 (S1b) & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & 56.51 / 22.34 & 56.51 / 22.34 & 54.60 / 24.69 & 54.9 / 24.9 \\
+             & $Q$ (\si{\watt}) & 704 & 705 & 1185 & 1169 \\
+Rig C4 (S2)  & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & 56.95 / 22.51 & 56.95 / 22.51 & 55.05 / 24.86 & 54.9 / 25.3 \\
+             & $Q$ (\si{\watt}) & 719 & 720 & 1214 & 1281 \\
+\bottomrule
+\multicolumn{6}{@{}l}{\footnotesize $^{*}$Includes minor losses ($\Sigma K = 1.5$ per stream); the numerical model is frictional only.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{hx_sim.png}
+\caption{Numerical temperature profiles. Left: D3 in counter flow (solid) and parallel flow (dashed). Right: rig at nominal C4 conditions (60/\SI{20}{\celsius}, 4/\SI{3}{\litre\per\minute}) with the correlation $h_o$ (solid) and $\times2.4$ (dashed).}
+\label{fig:sim}
+\end{figure}
+
+\paragraph{Design.} With the same \SI{0.829}{\metre} development length, the numerical model needs \SI{4.45}{\metre} against the analytical \SI{4.43}{\metre} (0.5\%), and the built \SI{4.46}{\metre} cools the wastewater to \SI{39.98}{\celsius} (Table~\ref{tab:compare}). The 2\% difference in $U_o$ and \SI{0.2}{\kelvin} in the cold outlet come from local rather than mean properties, so the constant-$U$ assumption behind the LMTD sizing holds and the design is confirmed. In counter flow the near-parallel profiles (Figure~\ref{fig:sim}, $c = 0.75$) keep a driving difference of \SIrange{14}{20}{\kelvin} along the whole length. In parallel flow the streams converge, and the same exchanger only cools the wastewater to \SI{43.7}{\celsius}, above the mixed-temperature limit, which confirms the counter-flow choice. Pressure drops agree once minor losses are accounted for.
+
+\paragraph{Rig.} With the textbook annulus correlation, the numerical model matches the analytical model to \SI{0.01}{\kelvin} and so shares its 40\% under-prediction of $Q$. Applying the measured factor of 2.4 brings both C4 tests to within \SI{0.5}{\kelvin} of the measured outlets and 6\% of $Q$. This confirms that the whole model--experiment gap sits in the annulus coefficient. Because the 1-D model takes $h_o$ from a correlation, it cannot predict the enhancement itself. A 3D CFD model of the rig's side ports and section joint is needed to explain it.
+
+\subsection{Sources of error}
+
+The main uncertainties are thermocouple accuracy against small $\dT$ (\SIrange{1}{6}{\kelvin}), flow-meter bias (the consistent 10--13\% excess in $Q_c$), and datasheet rather than measured rig dimensions. Transcription error is small: the two independent copies of session~1 (S1a, S1b) disagree in only two entries, and S1b's P8 value (\SI{25.9}{\celsius}) is the one that fits the temperature profile.
+
+\subsection{Enhanced design: helically coiled tube-in-tube}
+
+The proposed improvement winds the D3 tube-in-tube into a helix (\SI{150}{\milli\metre} diameter, \SI{22}{\milli\metre} pitch, about 9 turns). Curvature drives secondary Dean vortices ($De = Re\sqrt{d/D_{\mathrm{coil}}} \approx 4000$ on the tube side) that thin the boundary layer, giving about 20--40\% higher $h_i$ \cite{rennie,kumar} and roughly 10--20\% less tube. The same length fits in a $0.18 \times \SI{0.20}{\metre}$ cylinder instead of a $0.94 \times \SI{0.28}{\metre}$ hairpin, and the continuous curve avoids tight U-bends where the \SI{1}{\milli\metre} gap is hardest to keep concentric. The costs are a higher pressure drop per metre, no mechanical cleaning (relevant for wastewater), and transition delayed to $Re \approx \numrange{5000}{8000}$. \ph{Quantify with $\mathrm{PEC} = (Nu/Nu_0)/(f/f_0)^{1/3}$ from a coil correlation or CFD.}
+
+\subsection{3D-printed model}
+
+A display model of the hairpin was printed at true 1:1 cross-section with the legs shortened to \SI{180}{\milli\metre}, cut along the hairpin plane to show the tube, the \SI{1}{\milli\metre} gap, the spacer ribs and the end header (6 parts and 5 collars, in two colours). Polymer conducts about 100 times less heat than stainless steel, so the model is for showcasing only. \ph{Photo of the printed model.}
+
+% ---------------------------------------------------------------
+\section{Conclusions}
+\begin{itemize}
+  \item Measured $U$ (\SIrange{1140}{1970}{\watt\per\metre\squared\per\kelvin}) was $1.76\times$ the correlation-based prediction on all three signed datasheets, while the two sessions agreed to a median of 4\%. The gap is systematic and lies in the annulus, whose coefficient was $2.4 \pm 0.2$ times the textbook value.
+  \item At the rig's NTU of about 0.1, parallel and counter flow performed alike. For the \SI{5.5}{\kilo\watt} design, counter flow is essential, because parallel flow cannot cool below \SI{42.8}{\celsius}.
+  \item Narrowing the gap from 4 to \SI{1}{\milli\metre} cuts the required length from \SI{11.6}{\metre} to \SI{4.43}{\metre} (built as \SI{4.46}{\metre}), for a \SI{74}{\kilo\pascal} cold-side pressure drop.
+  \item The grid-independent numerical model confirmed the D3 length to 0.5\%. With the measured annulus factor, it matched the rig outlets to within \SI{0.5}{\kelvin}.
+  \item Future work: confirm the rig dimensions, run 3D CFD of the rig ports to explain the annulus enhancement, quantify the coil design, and test a narrow-gap prototype.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\begin{thebibliography}{9}
+\bibitem{cengel} Y.A.~\c{C}engel, J.M.~Cimbala and A.J.~Ghajar, \emph{Fundamentals of Thermal-Fluid Sciences}, 6th ed., McGraw-Hill (heat exchangers Ch.~22; forced convection Ch.~19).
+\bibitem{gnielinski76} V.~Gnielinski (1976), New equations for heat and mass transfer in turbulent pipe and channel flow, \emph{Int.\ Chem.\ Eng.} 16, 359--368.
+\bibitem{gnielinski13} V.~Gnielinski (2013), On heat transfer in tubes, \emph{Int.\ J.\ Heat Mass Transfer} 63, 134--140.
+\bibitem{vdi} \emph{VDI Heat Atlas}, 2nd ed. (2010), Section G2: Heat transfer in concentric annular ducts, Springer.
+\bibitem{shah} R.K.~Shah and A.L.~London (1978), \emph{Laminar Flow Forced Convection in Ducts}, Academic Press.
+\bibitem{rennie} T.J.~Rennie and V.G.S.~Raghavan (2005), Experimental studies of a double-pipe helical heat exchanger, \emph{Exp.\ Thermal Fluid Sci.} 29, 919--924.
+\bibitem{kumar} V.~Kumar et al.\ (2006), Pressure drop and heat transfer study in tube-in-tube helical heat exchanger, \emph{Chem.\ Eng.\ Sci.} 61, 4403--4416.
+\bibitem{td360a} TecQuipment, \emph{TD360a Concentric Tube Heat Exchanger} datasheet.
+\bibitem{iapws} W.~Wagner and A.~Pru\ss{} (2002), The IAPWS formulation 1995 for the thermodynamic properties of ordinary water substance, \emph{J.\ Phys.\ Chem.\ Ref.\ Data} 31, 387--535.
+\end{thebibliography}
+
+% ---------------------------------------------------------------
+\appendix
+\section*{Appendices (to attach)}
+\begin{itemize}
+  \item[A] Tutor-signed lab datasheets (every member)
+  \item[B] Analytical model: validation against five course worked examples
+  \item[C] Reduced lab data (16 tests $\times$ 3 signed datasheets) and numerical model code (\texttt{hx\_sim.py})
+  \item[D] Contribution statement: \% per member for each weekly task (Weeks 8--12)
+\end{itemize}
+
+\end{document}

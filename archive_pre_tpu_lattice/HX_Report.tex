@@ -1,0 +1,363 @@
+% 41057 Thermofluids A - Mini-Project Report (Group 8) - DRAFT
+% Compile with pdflatex. Needs labdata_all.png, hx_sim.png, fig_gyroid_cfd.png, fig_hxv2_section.png and
+% fig_hxv2_header.png in the same folder.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\IfFileExists{lmodern.sty}{\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{microtype}}{}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\sisetup{per-mode=symbol, range-phrase={\textendash}, range-units=single}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+% Placeholder marker: shows in red so nothing unfinished slips through.
+\newcommand{\ph}[1]{\textcolor{red!70!black}{\textbf{[#1]}}}
+\newcommand{\Uexp}{U_{\mathrm{exp}}}
+\newcommand{\dT}{\Delta T}
+
+\title{Design Optimisation of a Water-to-Water Heat Exchanger\\for Wastewater Heat Recovery}
+\author{41057 Thermofluids A --- Mini-Project Report, Spring 2026, Group 8}
+\date{\ph{Submission date}}
+
+\begin{document}
+\maketitle
+
+% ---------------------------------------------------------------
+\begin{abstract}
+\noindent A water-to-water heat exchanger was designed to recover heat from \SI{60}{\celsius} industrial wastewater. Tests on a TecQuipment TD360 concentric-tube rig (16 conditions, two sessions) gave overall coefficients of \SIrange{1140}{1970}{\watt\per\metre\squared\per\kelvin}, repeatable to a median of 4\%. A correlation-based analytical model under-predicted them by 43\%, a shortfall attributed to the annulus, whose inferred coefficient was $2.4 \pm 0.2$ times the textbook value. The baseline design, D3, cools \SI{4}{\litre\per\minute} of wastewater from 60 to \SI{40}{\celsius} with \SI{3}{\litre\per\minute} of \SI{20}{\celsius} water (\SI{5.5}{\kilo\watt}) in a hairpin with a \SI{1}{\milli\metre} annulus, sized at \SI{4.43}{\metre} (built \SI{4.46}{\metre}) and confirmed to 0.5\% by a 1-D numerical model. The enhanced design, a 3D-printed stainless-steel gyroid-lattice cartridge sized with validated unit-cell CFD, recovers \SI{7.7}{\kilo\watt} with \SI{0.79}{\kilo\pascal} instead of \SI{77}{\kilo\pascal} on the cold side, in 40\% of the hairpin's volume. A cut-away model was 3D printed.
+\end{abstract}
+
+% ---------------------------------------------------------------
+\section{Background and Introduction}
+
+A heat exchanger recovers heat from wastewater before discharge to the sewer, and the clean water it heats is reused in the next process stage. A double-pipe exchanger was chosen as the baseline: it is simple, suits flows of a few litres per minute, and with the wastewater in the tube the narrow annulus carries only clean water.
+
+Performance is set by the overall coefficient $U$, the series sum of tube-side convection, wall conduction and annulus-side convection \cite{cengel}:
+\begin{equation}
+\frac{1}{UA} = \frac{1}{h_i A_i} + \frac{\ln(D_o/D_i)}{2\pi k L} + \frac{1}{h_o A_o}.
+\label{eq:resistance}
+\end{equation}
+The required area follows from the log-mean temperature difference (LMTD), and the outlet temperatures of a given exchanger from the effectiveness--NTU method:
+\begin{equation}
+Q = UA\,\dT_{\mathrm{lm}}, \qquad
+\varepsilon = \frac{Q}{C_{\min}(T_{h,\mathrm{in}} - T_{c,\mathrm{in}})}, \qquad
+\varepsilon_{\mathrm{counter}} = \frac{1 - e^{-\mathrm{NTU}(1-c)}}{1 - c\,e^{-\mathrm{NTU}(1-c)}},
+\label{eq:entu}
+\end{equation}
+with $\mathrm{NTU} = UA/C_{\min}$, $c = C_{\min}/C_{\max}$ and $C = \dot m c_p$. Because $U$ is limited by the smaller of $h_i$ and $h_o$, the design must first identify the bottleneck side.
+
+The objectives were to measure a concentric-tube exchanger in both flow arrangements, build and validate an analytical model, size and model a design for the wastewater duty, check it with a numerical model, and propose and 3D print an enhanced design.
+
+% ---------------------------------------------------------------
+\section{Experimental Methods}
+
+The TD360a exchanger \cite{td360a} has hot water in a stainless inner tube (\SI{10}{\milli\metre} ID, \SI{12}{\milli\metre} OD) and mains water in a \SI{4}{\milli\metre} annulus (\SI{20}{\milli\metre} shell ID), with \SI{0.02}{\metre\squared} mean area over two \SI{0.29}{\metre} sections. Thermocouples read the inlet, outlet and mid-point of each stream, and turbine meters read both flows (Table~\ref{tab:tests}). Readings were taken at steady state, with lab air at \SIrange{21.5}{23.1}{\celsius}.
+
+\begin{table}[h]
+\centering
+\caption{Test matrix, run in parallel and counter flow (16 tests).}
+\label{tab:tests}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Experiment & Varied & Held constant (set values) \\
+\midrule
+1 & Heater 30, 40, 50, \SI{60}{\celsius} & Hot \SI{4}{\litre\per\minute}, cold \SI{3}{\litre\per\minute} \\
+2 & Cold flow 4, 3, 2, \SI{1}{\litre\per\minute} & Heater \SI{60}{\celsius}, hot \SI{4}{\litre\per\minute} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Datasheets.} Three tutor-signed datasheets were used (Appendix~A). \textbf{S1a} and \textbf{S1b} are two members' copies of the same session-1 readings and differ in only two entries, which bounds transcription error. \textbf{S2} is a second session on the same rig, so S1 vs S2 measures repeatability. All 48 records test the model; figures omit S1a, which is within 0.7\% of S1b in $U$.
+
+\paragraph{Data reduction.} $Q_h = \dot m_h c_{p,h}(T_{h,\mathrm{in}} - T_{h,\mathrm{out}})$ and $Q_c = \dot m_c c_{p,c}(T_{c,\mathrm{out}} - T_{c,\mathrm{in}})$, with IAPWS-95 properties \cite{iapws} at the bulk mean temperature. Then $\Uexp = Q_{\mathrm{avg}}/(A\,\dT_{\mathrm{lm}})$ for the actual arrangement.
+
+\paragraph{Thermocouple positions.} The datasheet labels positions 1/2/3 as inlet/mid-point/outlet, but in 47 of 48 records position~2 lies outside the range of positions 1 and 3, while position~3 sits within \SI{0.4}{\kelvin} of their average. Position~2 is therefore the outlet, as the subject coordinator confirmed.
+
+\paragraph{Uncertainty.} With \SI{\pm0.5}{\kelvin} per thermocouple and \SI{\pm2}{\percent} on flow,
+the relative uncertainty $u(Q)/Q = \sqrt{(u_{\dot V}/\dot V)^2 + 2(u_T/\dT)^2}$ is 15--25\% at 50--\SI{60}{\celsius} and over 50\% at \SI{30}{\celsius}, where $\dT < \SI{1.5}{\kelvin}$.
+
+% ---------------------------------------------------------------
+\section{Experimental Results and Analytical Model}
+
+\paragraph{Analytical model.} The rig is rated with Eq.~\eqref{eq:entu} at each test's measured inlet temperatures and flows, with properties at the bulk mean temperature (two passes). The tube side ($Re_h = \numrange{9900}{16800}$) uses Gnielinski's correlation \cite{gnielinski76},
+\begin{equation}
+Nu = \frac{(f/8)(Re - 1000)Pr}{1 + 12.7\sqrt{f/8}\,(Pr^{2/3} - 1)}, \qquad f = (0.790\ln Re - 1.64)^{-2}.
+\end{equation}
+The annulus ($Re_c = \numrange{660}{2660}$, $D_h = D_{\mathrm{shell}} - D_{\mathrm{tube}}$) uses the VDI correlation for simultaneously developing laminar flow with the inner wall heated \cite{vdi},
+\begin{equation}
+Nu = \left(Nu_1^3 + Nu_2^3 + Nu_3^3\right)^{1/3}, \quad
+\begin{aligned}
+Nu_1 &= 3.66 + 1.2\,(D_i/D_o)^{-0.8},\\
+Nu_2 &= 1.615\left[1 + 0.14\,(D_i/D_o)^{-1/2}\right]\left(Re\,Pr\,D_h/L\right)^{1/3},\\
+Nu_3 &= \left(\tfrac{2}{1+22Pr}\right)^{1/6}\left(Re\,Pr\,D_h/L\right)^{1/2},
+\end{aligned}
+\end{equation}
+with Gnielinski's blend \cite{gnielinski13} in the transitional range. The same equations reproduce five course worked examples to within 0.4\% (Appendix~B).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{labdata_all.png}
+\caption{Overall coefficient $U$ on the \SI{0.02}{\metre\squared} datasheet area for all 16 tests (P = parallel, C = counter flow). Measured $U$ was about $1.76\times$ the analytical model in every test of both sessions. Blue circles: session~1 (sheet S1b); orange triangles: session~2 (sheet S2); grey bars: analytical model at the S1b inlet conditions (S2 inlets change it by under 3\%).}
+\label{fig:u}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Analytical model tested against each signed datasheet (model $-$ measured).}
+\label{tab:fit}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Sheet & Tests & RMS $\dT_{h,\mathrm{out}}$ (\si{\kelvin}) & RMS $\dT_{c,\mathrm{out}}$ (\si{\kelvin}) & $Q$ diff & $U$ diff & $h_{o,\mathrm{exp}}/h_{o,\mathrm{model}}$ \\
+\midrule
+S1a & 16 & 1.34 & 2.65 & $-39\%$ & $-43\%$ & 2.35 \\
+S1b & 16 & 1.34 & 2.65 & $-39\%$ & $-43\%$ & 2.35 \\
+S2  & 16 & 1.34 & 2.74 & $-40\%$ & $-44\%$ & 2.44 \\
+\midrule
+All & 48 & 1.34 & 2.68 & $-39\%$ & $-43\%$ & 2.38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Model vs experiment.} The rig transferred \SIrange{0.3}{1.4}{\kilo\watt}, and in every test measured $U$ exceeded the prediction (Figure~\ref{fig:u}, Table~\ref{tab:fit}). The median spread in $\Uexp$ across sheets is 3.7\% (maximum 11\%), so the 43\% shortfall is ten times the run-to-run scatter: a systematic model error.
+
+\paragraph{Where the difference comes from.} The annulus carries about 70\% of the modelled resistance. Subtracting the model's tube-side and wall resistances from $1/(UA)_{\mathrm{exp}}$ gives an annulus coefficient $2.38 \pm 0.21$ times the correlation value, nearly constant over $Re_c = \numrange{660}{2660}$. This assumes the tube-side correlation is exact; any error there is folded into the factor. That points to a geometric effect (side-port jets, re-mixing at the section joint, entry effects) rather than early transition.
+
+\paragraph{Energy balance and flow arrangement.} $Q_c$ exceeded $Q_h$ by 10--13\% at 40--\SI{60}{\celsius} and by about 30\% at \SI{30}{\celsius}; heat gain from the lab air is under \SI{1}{\watt}, so this is measurement bias. At the rig's NTU of about 0.1, parallel and counter flow agreed within $\pm8\%$ with no consistent winner, as the model predicts.
+
+% ---------------------------------------------------------------
+\section{Heat Exchanger Design and SolidWorks Model}
+\label{sec:design}
+
+\paragraph{Design basis.} The flows and inlet temperatures match the rig: \SI{4}{\litre\per\minute} of wastewater cooled from 60 to \SI{40}{\celsius} by \SI{3}{\litre\per\minute} of \SI{20}{\celsius} water, giving $Q = \SI{5.5}{\kilo\watt}$, a cold outlet of \SI{46.5}{\celsius} and $\varepsilon = 0.66$.
+
+\paragraph{Flow arrangement.} Counter flow is required. In parallel flow both streams approach the mixed temperature $(C_h T_{h,\mathrm{in}} + C_c T_{c,\mathrm{in}})/(C_h + C_c) = \SI{42.8}{\celsius}$, so a \SI{40}{\celsius} hot outlet is impossible.
+
+\paragraph{Sizing.} The required length is $L = Q/(UA'\,\dT_{\mathrm{lm}})$, with $\dT_{\mathrm{lm}} = \SI{16.5}{\kelvin}$ and $UA'$ the conductance per metre from Eq.~\eqref{eq:resistance} (Table~\ref{tab:design}). Flow re-develops after each U-bend, so the annulus correlation uses one leg (\SI{0.829}{\metre}) as the development length. Pressure drops include minor losses,
+\begin{equation}
+\Delta p = \left(f\,\frac{L}{D_h} + \Sigma K\right)\frac{\rho v^2}{2}, \qquad \dot W = \dot V_h\,\Delta p_h + \dot V_c\,\Delta p_c,
+\label{eq:dp}
+\end{equation}
+with laminar $f\,Re$ \cite{shah} below $Re = 2300$, Petukhov's $f$ above, and $\Sigma K = 1.5$ (entry and exit) plus 0.4 per U-bend in each stream.
+
+\begin{table}[h]
+\centering
+\caption{Design cases (counter flow; hot \SI{4}{\litre\per\minute} at \SI{60}{\celsius}, cold \SI{3}{\litre\per\minute} at \SI{20}{\celsius}). $\Delta p_c$ from Eq.~\eqref{eq:dp} at the required length, including minor losses ($\Sigma K = 3.1$ for D3).}
+\label{tab:design}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Case & Gap (\si{\milli\metre}) & $T_{h,\mathrm{out}}$ (\si{\celsius}) & $U_o$ (\si{\watt\per\metre\squared\per\kelvin}) & $L$ (\si{\metre}) & $\Delta p_c$ (\si{\kilo\pascal}) \\
+\midrule
+D1 & 4 & 50 & 855 & 4.0 & 0.87 \\
+D2 & 4 & 40 & 759 & 11.6 & 2.31 \\
+\textbf{D3 (selected)} & \textbf{1} & \textbf{40} & \textbf{1995} & \textbf{4.43} & \textbf{75.5} \\
+D4 = D2 + fouling & 4 & 40 & 527 & 16.8 & 3.31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Narrowing the gap from 4 to \SI{1}{\milli\metre} raises the annulus velocity from 0.25 to \SI{1.22}{\metre\per\second} and $h_o$ from about 970 to \SI{4570}{\watt\per\metre\squared\per\kelvin}, cutting the length by 62\% for a \SI{75}{\kilo\pascal} cold-side pressure drop (\SI{4.1}{\watt} of pumping, Eq.~\eqref{eq:dp}). The rig-inferred factor ($\times2.4$ on $h_o$) would shorten D3 to about \SI{3.3}{\metre}, but it comes from a \SI{4}{\milli\metre} gap at $Re_c \leq 2660$, not the \SI{1}{\milli\metre} gap at $Re_c \approx 3200$, so the uncorrected \SI{4.43}{\metre} is kept.
+
+\paragraph{Layout and CAD.} The tube is folded into five \SI{829}{\milli\metre} legs joined by U-bends ($R = \SI{25}{\milli\metre}$), \SI{4.46}{\metre} in total, a 0.7\% margin over the required length. End headers (\SI{24}{\milli\metre} bore) with \SI{8}{\milli\metre} side ports feed the \SI{1}{\milli\metre} gap, and spacer ribs keep the tube concentric. For HX-v2 (Section~\ref{sec:hxv2}), Python and MATLAB scripts generated the lattice meshes from the gyroid equation, inserted into the CAD housing.
+
+\ph{SolidWorks model: figure of the assembled hairpin and of HX-v2 (STEP from Fusion), with a section view of the headers.}
+
+% ---------------------------------------------------------------
+\section{Numerical Model}
+\label{sec:num}
+
+\paragraph{1-D model.} A 1-D finite-difference conjugate model, written in Python, checks the lumped analytical results and resolves the temperature profiles. The exchanger is divided into $N$ cells along $x$, and the steady energy balance for each stream is
+\begin{equation}
+\frac{dT_h}{dx} = -\frac{UA'(x)\,(T_h - T_c)}{\dot m_h c_{p,h}(T_h)}, \qquad
+\frac{dT_c}{dx} = \mp\frac{UA'(x)\,(T_h - T_c)}{\dot m_c c_{p,c}(T_c)},
+\end{equation}
+with the upper sign for counter flow. $UA'(x)$ is recomputed in every cell from local water properties, using Eq.~\eqref{eq:resistance} and the Section~3 correlations for D3 and the rig, and the CFD-based lattice correlations below for HX-v2. The equations are integrated with fourth-order Runge--Kutta, and counter flow is solved by bisection on the cold outlet temperature. Every run closes the energy balance to within 0.5\%. Pressure drops use Eq.~\eqref{eq:dp} with the same $f$, $\Sigma K$ and flow rates as the analytical model.
+
+\paragraph{Grid independence.} Refining from 10 to 400 cells changed the D3 outlet temperatures by less than \SI{0.001}{\kelvin} and $Q$ by under 0.01\% (Table~\ref{tab:mesh}), so 200 cells were used; HX-v2 is equally grid-independent.
+
+\begin{table}[h]
+\centering
+\caption{Grid independence, design D3 (counter flow; $\Delta p_c$ includes minor losses).}
+\label{tab:mesh}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+Cells & $T_{h,\mathrm{out}}$ (\si{\celsius}) & $T_{c,\mathrm{out}}$ (\si{\celsius}) & $Q$ (\si{\watt}) & $\Delta p_c$ (\si{\kilo\pascal}) \\
+\midrule
+10  & 39.978 & 46.302 & 5488 & 76.55 \\
+50  & 39.978 & 46.302 & 5488 & 76.56 \\
+200 & 39.978 & 46.302 & 5488 & 76.56 \\
+400 & 39.978 & 46.302 & 5488 & 76.56 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Unit-cell CFD of the gyroid lattice.} Published lattice correlations scatter widely \cite{alsafadi}, so the gyroid's friction factor and Nusselt number were computed in OpenFOAM v1912 \cite{openfoam} on one periodic cell of one labyrinth, meshed with cubic cells. A body force drives the flow at a set mean velocity: steady laminar \texttt{simpleFoam} up to $Re = 60$, time-resolved \texttt{pimpleFoam} for $Re = 100$--$300$, where the flow becomes unsteady. Heat transfer is the periodic constant-heat-flux problem \cite{patankar}, $T = \gamma x + \theta$ with a jump $\gamma a$ across the periodic faces; above $Re = 60$ it is solved on the time-mean flow, which omits unsteady mixing and is conservative. The method reproduces exact laminar solutions for plates ($fRe$ = 95.81 vs 96, $Nu$ = 8.241 vs 8.235) and a pipe (64.01 vs 64, 4.368 vs 4.364). Refining from $64^3$ to $96^3$ cells changed $f$ by 0.4\% and $Nu$ by 0.2\% (Table~\ref{tab:cfdmesh}), so $64^3$ was used. Figure~\ref{fig:cfd} shows the results, which the 1-D model interpolates in $Re$ and $Pr$.
+
+\begin{table}[h]
+\centering
+\caption{Mesh study, gyroid labyrinth (porosity 0.40) at $Re = 35$.}
+\label{tab:cfdmesh}
+\begin{tabular}{@{}rrccc@{}}
+\toprule
+Cells per cell edge & Fluid cells & $f$ & $Nu$ (Pr 3) & $Nu$ (Pr 7) \\
+\midrule
+40 & 26\,k & 7.694 & 7.791 & 8.947 \\
+64 & 105\,k & 7.815 & 7.806 & 8.909 \\
+96 & 354\,k & 7.849 & 7.802 & 8.892 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{fig_gyroid_cfd.png}
+\caption{Unit-cell CFD of the gyroid labyrinth (other porosities and the diamond lattice for comparison), with laminar circular-tube values. Lines: interpolation used in the design.}
+\label{fig:cfd}
+\end{figure}
+
+% ---------------------------------------------------------------
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Calculation vs simulation vs experiment}
+
+\begin{table}[h]
+\centering
+\caption{Analytical, numerical and experimental results. D3 analytical values are at the required \SI{4.43}{\metre}, numerical values at the built \SI{4.46}{\metre}. Rig cases use each test's measured inlets; ``$\times2.4$'' applies the annulus factor inferred from these same tests. In the text, duties are rounded to \SI{0.1}{\kilo\watt}, lengths to \SI{0.01}{\metre}, temperatures to \SI{0.1}{\kelvin} and pressure drops to two significant figures.}
+\label{tab:compare}
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Case & Quantity & Analytical & Numerical & Num.\ $\times2.4$ & Experiment \\
+\midrule
+D3, counter & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & 40.00 / 46.50 & 39.98 / 46.30 & --- & --- \\
+            & $Q$ (\si{\watt}); $U_o$ (\si{\watt\per\metre\squared\per\kelvin}) & 5508; 1995 & 5488; 1961 & --- & --- \\
+            & $\Delta p_h$ / $\Delta p_c$ (\si{\kilo\pascal}) & 5.5 / 75.5$^{*}$ & 5.5 / 76.6$^{*}$ & --- & --- \\
+            & $L$ for $T_{h,\mathrm{out}} = \SI{40}{\celsius}$ (\si{\metre}) & 4.43 & 4.45 & --- & --- \\
+D3, parallel & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & infeasible & 43.72 / 41.39 & --- & --- \\
+\midrule
+HX-v2, counter & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & 31.87 / 56.96 & 31.84 / 56.98 & --- & --- \\
+               & $Q$ (\si{\watt}) & 7709 & 7717 & --- & --- \\
+               & $\Delta p_h$ / $\Delta p_c$ (\si{\kilo\pascal}) & 0.43 / 0.79$^{*}$ & 0.43 / 0.79$^{*}$ & --- & --- \\
+\midrule
+Rig C4 (S1b) & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & 56.51 / 22.34 & 56.51 / 22.34 & 54.60 / 24.69 & 54.9 / 24.9 \\
+             & $Q$ (\si{\watt}) & 704 & 705 & 1185 & 1169 \\
+Rig C4 (S2)  & $T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & 56.95 / 22.51 & 56.95 / 22.51 & 55.05 / 24.86 & 54.9 / 25.3 \\
+             & $Q$ (\si{\watt}) & 719 & 720 & 1214 & 1281 \\
+\bottomrule
+\multicolumn{6}{@{}l}{\footnotesize $^{*}$Friction plus minor losses, Eq.~\eqref{eq:dp} ($\Sigma K = 3.1$ per stream for D3; ports and headers for HX-v2).}
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{hx_sim.png}
+\caption{Numerical temperature profiles. Left: D3 in counter (solid) and parallel flow (dashed). Centre: HX-v2 against D3 over the flow length. Right: rig at nominal C4 conditions with the correlation $h_o$ (solid) and $\times2.4$ (dashed).}
+\label{fig:sim}
+\end{figure}
+
+\paragraph{Design.} The numerical model needs \SI{4.45}{\metre} against the analytical \SI{4.43}{\metre} (0.5\%), and the built \SI{4.46}{\metre} cools the wastewater to \SI{40.0}{\celsius} (Table~\ref{tab:compare}), so the constant-$U$ assumption behind the LMTD sizing holds. At the built length the cold-side drop is \SI{77}{\kilo\pascal}, 1.5\% above the analytical value. In counter flow the near-parallel profiles (Figure~\ref{fig:sim}) keep a driving difference of \SIrange{14}{20}{\kelvin}; in parallel flow it only reaches \SI{43.7}{\celsius}. For HX-v2 the two models agree to 0.1\%.
+
+\paragraph{Rig.} With the textbook annulus correlation, the numerical model also under-predicts $Q$ by 40\%. Applying the factor of 2.4 brings both C4 tests to within \SI{0.5}{\kelvin} of the measured outlets and 6\% of $Q$. As the factor came from these tests, this checks consistency only; it does not validate the factor for other gaps or flow regimes.
+
+\subsection{Sources of error}
+
+The main uncertainties are thermocouple accuracy against small $\dT$ (\SIrange{1}{6}{\kelvin}), flow-meter bias (the consistent 10--13\% excess in $Q_c$), and datasheet rather than measured rig dimensions.
+
+\subsection{Enhanced design: printed gyroid-lattice cartridge (HX-v2)}
+\label{sec:hxv2}
+
+A double pipe gains $h$ only through velocity: D3 needs \SI{1.2}{\metre\per\second} and \SI{77}{\kilo\pascal}. In laminar flow $h \propto k/D_h$ and the surface per volume $\propto 1/D_h$, so many small passages raise the conductance per volume as $1/D_h^2$ without needing velocity. HX-v2 uses a gyroid lattice, a periodic minimal surface whose wall separates two interwoven channel networks (Figure~\ref{fig:hxv2}). The core is \SI{75}{\milli\metre} $\times$ \SI{280}{\milli\metre} with \SI{5.5}{\milli\metre} cells (porosity 0.40 wastewater, 0.25 clean water; Figure~\ref{fig:split}), printed in 316L by laser powder-bed fusion. This is the smallest cell that keeps \SI{2.05}{\milli\metre} wastewater passages, against blockage, and \SI{0.55}{\milli\metre} walls, for printing; a similar printed 316L lattice has been water-tested \cite{yanagihara}.
+
+HX-v2 was the best of a sweep of double-pipe, plate and lattice exchangers under common limits ($\leq \SI{10}{\kilo\pascal}$ per stream, $\geq \SI{2}{\milli\metre}$ wastewater passages, $\leq \SI{2.6}{\litre}$). It recovers 41\% more heat than D3 (Table~\ref{tab:hxv2}) at $Re \approx 150$--200 and \SI{4}{\centi\metre\per\second}, so area does the work, not velocity. A \SI{77}{\milli\metre} core would meet the D3 duty alone. A chevron plate exchanger of the same size reaches $\varepsilon = 0.90$, and a printed gyroid has matched one in tests \cite{kim}, so the gains are compactness and pumping power.
+
+The wastewater, the fouling stream, runs straight down the axis into the wider channels (Figure~\ref{fig:hxv2}c): no turns, and one face to strain and back-flush. The clean water enters sideways through a ring manifold and rises in counter flow, which the crossing outlet temperatures (\SI{31.8}{\celsius} and \SI{57.0}{\celsius}) require. Vertically, the cooling wastewater sinks and the warming clean water rises, so both stay stably stratified at \SI{4}{\centi\metre\per\second}; air vents upward and settled solids drain out.
+
+\begin{table}[h]
+\centering
+\caption{HX-v2 against the D3 hairpin benchmark (numerical model, counter flow, design duty). $\Delta p$ includes minor losses ($\Sigma K = 3.1$ per stream for D3; ports and headers for HX-v2); pumping from Eq.~\eqref{eq:dp}.}
+\label{tab:hxv2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & D3 hairpin & \textbf{HX-v2} \\
+\midrule
+Envelope (\si{\litre}); metal mass (\si{\kilo\gram}) & 6.32; 2.9 & 2.52; 5.4 \\
+Heat-transfer area (\si{\metre\squared}); $UA$ (\si{\watt\per\kelvin}) & 0.17; 330 & 0.69; 1195 \\
+$Q$ (\si{\kilo\watt}); $\varepsilon$ & 5.49; 0.657 & \textbf{7.72; 0.924} \\
+$T_{h,\mathrm{out}}$ / $T_{c,\mathrm{out}}$ (\si{\celsius}) & 40.0 / 46.3 & 31.8 / 57.0 \\
+$\Delta p_h$ / $\Delta p_c$ (\si{\kilo\pascal}); pumping (\si{\watt}) & 5.5 / 76.6; 4.2 & 0.43 / 0.79; 0.07 \\
+$\varepsilon$ with fouling ($R''_f = 0.0004 + 0.0001$ \si{\metre\squared\kelvin\per\watt}) & 0.44 & 0.82 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{0.17\linewidth}\centering\includegraphics[width=\linewidth]{fig_hxv2_section.png}\caption{Section}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.42\linewidth}\centering\includegraphics[width=\linewidth]{fig_hxv2_header.png}\caption{Lower header}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.34\linewidth}\centering\includegraphics[width=\linewidth]{fig_hxv2_flow.png}\caption{Flow paths}\end{subfigure}
+\caption{HX-v2: (a, b) lattice wall coloured red on the wastewater side and blue on the clean-water side; cone plenum (wastewater) and ring manifold with side port (clean water). (c) Flow paths at the design duty: red lines mark the end skins (open to the wastewater channels only), blue lines the header side bands (open to the clean-water channels only).}
+\label{fig:hxv2}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{fig_gyroid_split.png}
+\caption{Gyroid wall placement. The wall is the band $c_B < F < c_A$ of $F=\sin x\cos y+\sin y\cos z+\sin z\cos x$. (a) A centred band gives equal channels; (b) offsetting it to $c_A = 0.309$, $c_B = -0.766$ keeps 35\% metal but widens the wastewater channels. Sections at $z = 0.7$~mm through $2\times2$ cells. (c) Volume fractions and smallest passage (throat) diameters. All lattice geometry (renders, CAD and print meshes) was generated from this equation in Python and MATLAB.}
+\label{fig:split}
+\end{figure}
+
+\subsection{3D-printed model}
+
+The 1:1 display model is an FDM PETG half-section housing with \SI{3}{\milli\metre} walls (\SI{1.5}{\milli\metre} in 316L) and a \SI{132}{\milli\metre} core to fit the printer, holding a full resin-printed exact lattice in a contrasting colour; polymer conducts 75 times less heat than steel, so it is display only. \ph{Photo of the printed models.}
+
+% ---------------------------------------------------------------
+\section{Conclusions}
+\begin{itemize}
+  \item Measured $U$ (\SIrange{1140}{1970}{\watt\per\metre\squared\per\kelvin}) was $1.76\times$ the prediction on all three signed datasheets, with the sessions agreeing to a median of 4\%; if the tube-side correlation holds, the gap implies an annulus coefficient $2.4 \pm 0.2$ times the textbook value.
+  \item At the rig's NTU of about 0.1, parallel and counter flow performed alike. For the \SI{5.5}{\kilo\watt} design, counter flow is essential, because parallel flow cannot cool below \SI{42.8}{\celsius}.
+  \item Narrowing the gap from 4 to \SI{1}{\milli\metre} cuts the required length from \SI{11.6}{\metre} to \SI{4.43}{\metre} (built as \SI{4.46}{\metre}), for a \SI{75}{\kilo\pascal} cold-side pressure drop including minor losses. The numerical model confirmed this length to 0.5\%; with the rig-inferred annulus factor it reproduced the rig outlets to within \SI{0.5}{\kelvin}, a consistency check rather than a validation.
+  \item With validated unit-cell CFD, a printed gyroid-lattice cartridge recovers \SI{7.7}{\kilo\watt} ($\varepsilon = 0.92$) against D3's \SI{5.5}{\kilo\watt}, with \SI{0.79}{\kilo\pascal} instead of \SI{77}{\kilo\pascal} on the cold side, in 40\% of the volume.
+  \item Future work: measure the rig dimensions, model the rig ports and the HX-v2 inlet plenum in 3D CFD, and pressure-test a printed prototype.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\begin{thebibliography}{9}
+\bibitem{cengel} Y.A.~\c{C}engel, J.M.~Cimbala and A.J.~Ghajar, \emph{Fundamentals of Thermal-Fluid Sciences}, 6th ed., McGraw-Hill (heat exchangers Ch.~22; forced convection Ch.~19).
+\bibitem{gnielinski76} V.~Gnielinski (1976), New equations for heat and mass transfer in turbulent pipe and channel flow, \emph{Int.\ Chem.\ Eng.} 16, 359--368.
+\bibitem{gnielinski13} V.~Gnielinski (2013), On heat transfer in tubes, \emph{Int.\ J.\ Heat Mass Transfer} 63, 134--140.
+\bibitem{vdi} \emph{VDI Heat Atlas}, 2nd ed. (2010), Section G2: Heat transfer in concentric annular ducts, Springer.
+\bibitem{shah} R.K.~Shah and A.L.~London (1978), \emph{Laminar Flow Forced Convection in Ducts}, Academic Press.
+\bibitem{td360a} TecQuipment, \emph{TD360a Concentric Tube Heat Exchanger} datasheet.
+\bibitem{iapws} W.~Wagner and A.~Pru\ss{} (2002), The IAPWS formulation 1995 for the thermodynamic properties of ordinary water substance, \emph{J.\ Phys.\ Chem.\ Ref.\ Data} 31, 387--535.
+\bibitem{alsafadi} M.~Al-Safadi, F.~Ejaz, S.Z.~Shuja and S.M.~Zubair (2026), Quantitative synthesis and correlations of heat transfer and friction factor in triply periodic minimal surface (TPMS) structures, \emph{Results in Engineering} 29, 109402.
+\bibitem{openfoam} OpenCFD Ltd (2019), \emph{OpenFOAM v1912 User Guide}, \url{https://www.openfoam.com}.
+\bibitem{patankar} S.V.~Patankar, C.H.~Liu and E.M.~Sparrow (1977), Fully developed flow and heat transfer in ducts having streamwise-periodic variations of cross-sectional area, \emph{J.\ Heat Transfer} 99, 180--186.
+\bibitem{yanagihara} K.~Yanagihara, J.~Iwasaki, K.~Saso, T.~Yamashita, S.~Murakoshi and A.~Takezawa (2025), Flow-priority optimization of additively manufactured variable-TPMS lattice heat exchanger based on macroscopic analysis, arXiv:2512.10207.
+\bibitem{kim} J.E.~Kim, J.S.~Yun, G.H.~Moon, S.H.~Oh, K.~Park and C.Y.~Park (2026), Experimental performance comparison between a gyroid-based triply periodic minimal surface (TPMS) heat exchanger and a commercial plate heat exchanger, \emph{Appl.\ Therm.\ Eng.} 287, 129495.
+\end{thebibliography}
+
+% ---------------------------------------------------------------
+\appendix
+\section*{Appendices (to attach)}
+\begin{itemize}
+  \item[A] Tutor-signed lab datasheets (every member)
+  \item[B] Analytical model: validation against five course worked examples
+  \item[C] Reduced lab data (16 tests $\times$ 3 signed datasheets) and numerical model code (\texttt{hx\_sim.py})
+  \item[D] Contribution statement: \% per member for each weekly task (Weeks 8--12)
+  \item[E] HX-v2 files: CFD data, design sweep, Fusion model, print files (folder \texttt{HX-v2 branch})
+\end{itemize}
+
+\end{document}
